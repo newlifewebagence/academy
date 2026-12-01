@@ -3,9 +3,9 @@
 namespace App\Livewire\Student;
 
 use App\Models\Course;
-use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Layout;
 use Livewire\Component;
@@ -47,54 +47,56 @@ class LessonPlayer extends Component
             ['completed_at' => now()],
         );
 
-        $lessons = $this->course->orderedLessons();
-        if ($this->course->completedCountFor($user) >= $lessons->count()) {
-            Enrollment::where('user_id', $user->id)->where('course_id', $this->course->id)
-                ->whereNull('completed_at')->update(['completed_at' => now()]);
-        }
+        $finished = $this->course->refreshCompletion($user);
+        $next = $this->neighbour($this->course->curriculum(), 1);
 
-        $next = $this->neighbour($lessons, 1);
         if ($next) {
-            return $this->redirectRoute('lessons.show', ['course' => $this->course->slug, 'lesson' => $next->id]);
+            return $this->redirect($next['url']);
         }
 
-        session()->flash('status', 'Bravo ! Vous avez terminé toutes les leçons de ce cours.');
+        session()->flash('status', $finished
+            ? 'Bravo ! Vous avez terminé ce cours.'
+            : 'Dernière leçon terminée. Il vous reste des étapes à valider dans le programme.');
 
         return $this->redirectRoute('etudiant.dashboard');
+    }
+
+    /** Préférence « Lecture automatique » de l'étudiant (lancement + enchaînement des leçons). */
+    public function setAutoplay(bool $on): void
+    {
+        Auth::user()->update(['autoplay_videos' => $on]);
+        $this->skipRender();
     }
 
     public function uncomplete(): void
     {
         LessonProgress::where('user_id', Auth::id())->where('lesson_id', $this->lesson->id)
             ->update(['completed_at' => null]);
-        Enrollment::where('user_id', Auth::id())->where('course_id', $this->course->id)
-            ->update(['completed_at' => null]);
+        $this->course->refreshCompletion(Auth::user());
     }
 
-    private function neighbour($lessons, int $offset): ?Lesson
+    private function neighbour(Collection $items, int $offset): ?array
     {
-        $index = $lessons->search(fn ($l) => $l->id === $this->lesson->id);
+        $index = $items->search(fn ($i) => $i['type'] === 'lesson' && $i['model']->id === $this->lesson->id);
 
-        return $index === false ? null : $lessons->get($index + $offset);
+        return $index === false ? null : $items->get($index + $offset);
     }
 
     public function render()
     {
         $user = Auth::user();
-        $lessons = $this->course->orderedLessons();
-        $doneIds = LessonProgress::where('user_id', $user->id)->whereNotNull('completed_at')
-            ->whereIn('lesson_id', $lessons->pluck('id'))->pluck('lesson_id')->all();
-        $canLearn = $user->can('learn', $this->course);
+        $items = $this->course->curriculum();
+        $stats = $this->course->progressStats($user);
 
         return view('livewire.student.lesson-player', [
-            'sections' => $this->course->sections()->with('lessons')->get(),
-            'doneIds' => $doneIds,
-            'total' => $lessons->count(),
-            'previous' => $this->neighbour($lessons, -1),
-            'next' => $this->neighbour($lessons, 1),
+            'items' => $items,
+            'stats' => $stats,
+            'previous' => $this->neighbour($items, -1),
+            'next' => $this->neighbour($items, 1),
             'enrolled' => $user->isEnrolledIn($this->course),
-            'canLearn' => $canLearn,
-            'isDone' => in_array($this->lesson->id, $doneIds, true),
+            'autoplay' => (bool) $user->autoplay_videos,
+            'canLearn' => $user->can('learn', $this->course),
+            'isDone' => in_array($this->lesson->id, $stats['lessonIds'], true),
         ])->title($this->lesson->title.' · '.$this->course->title);
     }
 }

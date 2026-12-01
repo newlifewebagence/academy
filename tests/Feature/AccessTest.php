@@ -94,7 +94,7 @@ class AccessTest extends TestCase
         Enrollment::create(['user_id' => $student->id, 'course_id' => $course->id, 'enrolled_at' => now()]);
 
         $this->actingAs($student)->get(route('lessons.show', [$course, $lessons[0]]))
-            ->assertOk()->assertSee('youtube-nocookie.com/embed/abcDEF12341', false);
+            ->assertOk()->assertSee('abcDEF12341', false);
 
         Livewire::actingAs($student)->test(LessonPlayer::class, ['course' => $course, 'lesson' => $lessons[0]])
             ->call('complete')

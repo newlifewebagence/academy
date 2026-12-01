@@ -62,6 +62,20 @@
                                             @if ($lesson->durationLabel())<span class="xs muted">{{ $lesson->durationLabel() }}</span>@endif
                                         </li>
                                     @endforeach
+                                    @if ($section->quiz && $section->quiz->questions_count > 0)
+                                        <li>
+                                            <x-icon name="check-circle" class="icon-sm" style="color:#F39200" />
+                                            <span class="grow">
+                                                @if ($enrolled || $canManage)
+                                                    <a href="{{ route('quizzes.show', [$course, $section->quiz]) }}">{{ $section->quiz->title }}</a>
+                                                @else
+                                                    {{ $section->quiz->title }}
+                                                @endif
+                                            </span>
+                                            <span class="badge badge-orange">QCM</span>
+                                            <span class="xs muted">{{ $section->quiz->questions_count }} question{{ $section->quiz->questions_count > 1 ? 's' : '' }}</span>
+                                        </li>
+                                    @endif
                                 </ol>
                             </div>
                         @endforeach

@@ -6,11 +6,10 @@
             </a>
             <span class="logo-chip" style="padding:4px 8px"><img src="{{ asset('images/logo-newlife.png') }}" alt="NewLife Webagence" width="112" height="28"></span>
             <span class="title truncate grow">{{ $course->title }}</span>
-            @if ($enrolled && $total > 0)
-                @php $pct = (int) round(count($doneIds) * 100 / $total); @endphp
+            @if ($enrolled && $stats['total'] > 0)
                 <div class="player-progress">
-                    <div class="progress dark" role="progressbar" aria-valuenow="{{ $pct }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progression du cours"><span style="width: {{ $pct }}%"></span></div>
-                    <span>{{ count($doneIds) }}/{{ $total }} leçons</span>
+                    <div class="progress dark" role="progressbar" aria-valuenow="{{ $stats['percent'] }}" aria-valuemin="0" aria-valuemax="100" aria-label="Progression du cours"><span style="width: {{ $stats['percent'] }}%"></span></div>
+                    <span>{{ $stats['done'] }}/{{ $stats['total'] }} étapes</span>
                 </div>
             @endif
         </div>
@@ -18,9 +17,12 @@
 
     <div class="player-layout">
         <div class="player-main">
-            <div class="video">
-                <iframe src="{{ $lesson->embedUrl() }}" title="{{ $lesson->title }}" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen loading="lazy" referrerpolicy="strict-origin-when-cross-origin"></iframe>
-            </div>
+            @include('partials.video-player', [
+                'lesson' => $lesson,
+                'autoplay' => $autoplay,
+                'canAdvance' => $enrolled,
+                'next' => $next,
+            ])
 
             <div class="flex between flex-wrap mt-3">
                 <div class="grow">
@@ -29,17 +31,17 @@
                 </div>
                 <div class="flex flex-wrap">
                     @if ($previous)
-                        <a href="{{ route('lessons.show', [$course, $previous]) }}" class="btn btn-outline btn-sm"><x-icon name="arrow-left" class="icon-sm" /> Précédente</a>
+                        <a href="{{ $previous['url'] }}" class="btn btn-outline btn-sm"><x-icon name="arrow-left" class="icon-sm" /> Précédente</a>
                     @endif
                     @if ($enrolled)
                         @if ($isDone)
                             <button type="button" class="btn btn-ghost btn-sm" wire:click="uncomplete" title="Marquer comme non terminée"><x-icon name="check-circle" class="icon-sm" style="color:#0E7A4B" /> Terminée</button>
                         @endif
                         <button type="button" class="btn btn-primary btn-sm" wire:click="complete" wire:loading.attr="disabled">
-                            {{ $next ? 'Terminer et continuer' : 'Terminer le cours' }} <x-icon name="arrow-right" class="icon-sm" />
+                            {{ $next ? ($next['type'] === 'quiz' ? 'Terminer et passer au QCM' : 'Terminer et continuer') : 'Terminer le cours' }} <x-icon name="arrow-right" class="icon-sm" />
                         </button>
                     @elseif ($next && $canLearn)
-                        <a href="{{ route('lessons.show', [$course, $next]) }}" class="btn btn-primary btn-sm">Suivante <x-icon name="arrow-right" class="icon-sm" /></a>
+                        <a href="{{ $next['url'] }}" class="btn btn-primary btn-sm">Suivante <x-icon name="arrow-right" class="icon-sm" /></a>
                     @endif
                 </div>
             </div>
@@ -74,31 +76,6 @@
             </div>
         </div>
 
-        <aside class="player-side" aria-label="Programme du cours">
-            <h2>Programme du cours</h2>
-            <nav class="toc">
-                @foreach ($sections as $section)
-                    <div class="toc-section">{{ $section->title }}</div>
-                    @foreach ($section->lessons as $item)
-                        @php
-                            $done = in_array($item->id, $doneIds, true);
-                            $current = $item->id === $lesson->id;
-                            $open = $canLearn || $item->is_preview;
-                        @endphp
-                        @if ($open)
-                            <a href="{{ route('lessons.show', [$course, $item]) }}" @class(['on' => $current]) @if ($current) aria-current="page" @endif>
-                        @else
-                            <a aria-disabled="true" style="color:#9AA8B6;cursor:not-allowed">
-                        @endif
-                            <span @class(['toc-state', 'done' => $done, 'current' => $current && ! $done])>
-                                @if ($done)<x-icon name="check" class="icon-sm" />@elseif (! $open)<x-icon name="lock" class="icon-sm" />@endif
-                            </span>
-                            <span class="grow">{{ $item->title }}</span>
-                            @if ($item->durationLabel())<span class="xs muted">{{ $item->durationLabel() }}</span>@endif
-                        </a>
-                    @endforeach
-                @endforeach
-            </nav>
-        </aside>
+        @include('partials.course-toc', ['items' => $items, 'stats' => $stats, 'canLearn' => $canLearn, 'currentType' => 'lesson', 'currentId' => $lesson->id])
     </div>
 </div>

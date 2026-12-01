@@ -57,7 +57,7 @@ class CourseShow extends Component
     public function render()
     {
         $user = Auth::user();
-        $this->course->load(['category', 'instructor', 'sections.lessons']);
+        $this->course->load(['category', 'instructor', 'sections.lessons', 'sections.quiz' => fn ($q) => $q->withCount('questions')]);
 
         return view('livewire.course-show', [
             'enrolled' => $user?->isEnrolledIn($this->course) ?? false,

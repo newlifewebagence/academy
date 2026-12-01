@@ -47,12 +47,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/mon-espace', Livewire\Student\Dashboard::class)->name('etudiant.dashboard');
     Route::get('/apprendre/{course:slug}/{lesson}', Livewire\Student\LessonPlayer::class)
         ->name('lessons.show');
+    Route::get('/apprendre/{course:slug}/qcm/{quiz}', Livewire\Student\QuizTaker::class)->name('quizzes.show');
 
     // Espace formateur
     Route::middleware('role:formateur,admin')->prefix('formateur')->name('formateur.')->group(function () {
         Route::get('/', Livewire\Instructor\Dashboard::class)->name('dashboard');
         Route::get('/cours', Livewire\Instructor\Courses::class)->name('courses');
         Route::get('/cours/{course}', Livewire\Instructor\CourseEditor::class)->name('courses.edit');
+        Route::get('/cours/{course}/sections/{section}/qcm', Livewire\Instructor\QuizEditor::class)->name('quiz.edit');
         Route::get('/etudiants', Livewire\Instructor\Students::class)->name('students');
     });
 

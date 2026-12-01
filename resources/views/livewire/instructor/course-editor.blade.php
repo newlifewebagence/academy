@@ -69,8 +69,25 @@
                         <button type="button" class="btn btn-icon danger" wire:click="deleteLesson({{ $lesson->id }})" wire:confirm="Supprimer la leçon « {{ $lesson->title }} » ?" aria-label="Supprimer la leçon"><x-icon name="trash" /></button>
                     </div>
                 @endforeach
+                @if ($section->quiz)
+                    <div class="lesson-row" wire:key="qz-{{ $section->quiz->id }}">
+                        <span class="num" style="background:#FEF1DC;color:#9A5400"><x-icon name="check-circle" class="icon-sm" /></span>
+                        <div class="grow">
+                            <div class="bold">{{ $section->quiz->title }}</div>
+                            <div class="xs muted flex" style="gap:8px">
+                                <span class="badge badge-orange">QCM</span>
+                                <span>{{ $section->quiz->questions_count }} question{{ $section->quiz->questions_count > 1 ? 's' : '' }} · réussite à {{ $section->quiz->pass_score }} %</span>
+                                @if ($section->quiz->questions_count === 0)<span class="badge badge-gray">Invisible tant qu'il est vide</span>@endif
+                            </div>
+                        </div>
+                        <a href="{{ route('formateur.quiz.edit', [$course, $section]) }}" class="btn btn-outline btn-sm"><x-icon name="edit" class="icon-sm" /> Gérer le QCM</a>
+                    </div>
+                @endif
                 <div class="lesson-row">
                     <button type="button" class="btn btn-ghost btn-sm" wire:click="newLesson({{ $section->id }})"><x-icon name="plus" class="icon-sm" /> Leçon dans cette section</button>
+                    @unless ($section->quiz)
+                        <a href="{{ route('formateur.quiz.edit', [$course, $section]) }}" class="btn btn-ghost btn-sm"><x-icon name="check-circle" class="icon-sm" /> Ajouter un QCM</a>
+                    @endunless
                 </div>
             </div>
         @empty

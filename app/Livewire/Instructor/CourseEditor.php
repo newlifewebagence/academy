@@ -372,7 +372,7 @@ class CourseEditor extends Component
         $lessonCount = $this->course->lessons()->count();
 
         return view('livewire.instructor.course-editor', [
-            'sections' => $this->course->sections()->with('lessons')->get(),
+            'sections' => $this->course->sections()->with(['lessons', 'quiz' => fn ($q) => $q->withCount('questions')])->get(),
             'categories' => Category::orderBy('position')->get(),
             'enrollments' => $enrollments,
             'lessonCount' => $lessonCount,

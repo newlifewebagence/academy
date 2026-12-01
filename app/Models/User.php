@@ -22,10 +22,12 @@ class User extends Authenticatable implements MustVerifyEmail
         'role',
         'phone',
         'bio',
+        'autoplay_videos',
     ];
 
     protected $attributes = [
         'role' => 'etudiant',
+        'autoplay_videos' => false,
     ];
 
     protected $hidden = [
@@ -39,6 +41,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
             'role' => Role::class,
+            'autoplay_videos' => 'boolean',
         ];
     }
 

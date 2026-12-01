@@ -13,13 +13,13 @@
             <div>
                 <span class="eyebrow" style="color:#4FC8F0;margin:0">Reprendre où vous en étiez</span>
                 <h2>{{ $resume['course']->title }}</h2>
-                <p class="small mb-1">Leçon : {{ $resume['lesson']->title }}</p>
+                <p class="small mb-1">{{ $resume['item']['type'] === 'quiz' ? 'QCM' : 'Leçon' }} : {{ $resume['item']['title'] }}</p>
                 <div class="flex">
                     <div class="progress dark grow"><span style="width: {{ $resume['course']->progress }}%"></span></div>
                     <span class="small">{{ $resume['course']->progress }} %</span>
                 </div>
             </div>
-            <a href="{{ route('lessons.show', [$resume['course'], $resume['lesson']]) }}" class="btn btn-orange">
+            <a href="{{ $resume['item']['url'] }}" class="btn btn-orange">
                 <x-icon name="play" class="icon-sm" /> Continuer
             </a>
         </section>
@@ -52,10 +52,9 @@
         @else
             <div class="grid-3">
                 @foreach ($courses as $course)
-                    @php $first = $course->orderedLessons()->first(); @endphp
                     <article class="course-card" wire:key="enr-{{ $course->id }}">
                         <x-course-thumb :course="$course">
-                            @if ($course->progress === 100 && $course->lessons_count > 0)
+                            @if ($course->progress === 100 && $course->total_count > 0)
                                 <span class="badge badge-green">Terminé</span>
                             @endif
                         </x-course-thumb>
@@ -66,11 +65,11 @@
                                 <div class="progress grow"><span style="width: {{ $course->progress }}%"></span></div>
                                 <span class="xs bold">{{ $course->progress }} %</span>
                             </div>
-                            <span class="xs muted">{{ $course->done_count }} / {{ $course->lessons_count }} leçons</span>
+                            <span class="xs muted">{{ $course->done_count }} / {{ $course->total_count }} étapes</span>
                             <div class="course-foot">
                                 <a href="{{ route('courses.show', $course) }}" class="small">Programme</a>
-                                @if ($first)
-                                    <a href="{{ route('lessons.show', [$course, $first]) }}" class="btn btn-primary btn-sm">{{ $course->progress > 0 ? 'Continuer' : 'Commencer' }}</a>
+                                @if ($course->next_item)
+                                    <a href="{{ $course->next_item['url'] }}" class="btn btn-primary btn-sm">{{ $course->progress > 0 ? 'Continuer' : 'Commencer' }}</a>
                                 @endif
                             </div>
                         </div>

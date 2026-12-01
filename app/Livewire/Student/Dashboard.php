@@ -25,34 +25,38 @@ class Dashboard extends Component
             ->withCount('lessons')
             ->get()
             ->map(function (Course $course) use ($user) {
-                $course->done_count = $course->completedCountFor($user);
-                $course->progress = $course->lessons_count ? (int) round($course->done_count * 100 / $course->lessons_count) : 0;
+                $stats = $course->progressStats($user);
+                $course->done_count = $stats['done'];
+                $course->total_count = $stats['total'];
+                $course->progress = $stats['percent'];
+
+                // Prochaine étape à faire (leçon non terminée ou QCM non réussi).
+                $items = $course->curriculum();
+                $course->next_item = $items->first(fn ($i) => ! in_array(
+                    $i['model']->id,
+                    $i['type'] === 'quiz' ? $stats['quizIds'] : $stats['lessonIds'],
+                    true,
+                )) ?? $items->first();
 
                 return $course;
             });
 
-        $inProgress = $courses->filter(fn ($c) => $c->progress < 100 || $c->lessons_count === 0)->values();
-        $completed = $courses->filter(fn ($c) => $c->lessons_count > 0 && $c->progress === 100)->values();
+        $inProgress = $courses->filter(fn ($c) => $c->progress < 100 || $c->total_count === 0)->values();
+        $completed = $courses->filter(fn ($c) => $c->total_count > 0 && $c->progress === 100)->values();
 
-        // Dernière leçon touchée : reprise du parcours.
+        // Reprise : cours de la dernière leçon consultée, sinon premier cours en cours.
         $last = LessonProgress::where('user_id', $user->id)
             ->whereHas('lesson.section.course', fn ($q) => $q->published()->whereIn('id', $courses->pluck('id')))
-            ->with('lesson.section.course')
+            ->with('lesson.section')
             ->latest('updated_at')
             ->first();
 
-        $resume = null;
-        if ($last) {
-            $course = $courses->firstWhere('id', $last->lesson->section->course_id);
-            $lessons = $course->orderedLessons();
-            $next = $lessons->first(fn ($l) => ! LessonProgress::where('user_id', $user->id)
-                ->where('lesson_id', $l->id)->whereNotNull('completed_at')->exists()) ?? $last->lesson;
-            $resume = ['course' => $course, 'lesson' => $next];
-        } elseif ($inProgress->isNotEmpty()) {
-            $course = $inProgress->first();
-            $first = $course->orderedLessons()->first();
-            $resume = $first ? ['course' => $course, 'lesson' => $first] : null;
-        }
+        $resumeCourse = $last
+            ? $courses->firstWhere('id', $last->lesson->section->course_id)
+            : $inProgress->first();
+        $resume = $resumeCourse && $resumeCourse->next_item
+            ? ['course' => $resumeCourse, 'item' => $resumeCourse->next_item]
+            : null;
 
         $list = match ($this->tab) {
             'termines' => $completed,

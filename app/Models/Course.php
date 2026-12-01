@@ -145,11 +145,84 @@ class Course extends Model
             ->count();
     }
 
-    /** Pourcentage de leçons terminées par un utilisateur. */
+    /**
+     * Parcours du cours dans l'ordre : leçons de chaque section, puis son QCM (s'il a des questions).
+     *
+     * @return \Illuminate\Support\Collection<int, array{type: string, model: Lesson|Quiz, section: Section, url: string, title: string}>
+     */
+    public function curriculum(): \Illuminate\Support\Collection
+    {
+        $items = collect();
+        $sections = $this->sections()->with(['lessons', 'quiz' => fn ($q) => $q->withCount('questions')])->get();
+
+        foreach ($sections as $section) {
+            foreach ($section->lessons as $lesson) {
+                $items->push([
+                    'type' => 'lesson', 'model' => $lesson, 'section' => $section, 'title' => $lesson->title,
+                    'url' => route('lessons.show', ['course' => $this->slug, 'lesson' => $lesson->id]),
+                ]);
+            }
+            if ($section->quiz && $section->quiz->questions_count > 0) {
+                $items->push([
+                    'type' => 'quiz', 'model' => $section->quiz, 'section' => $section, 'title' => $section->quiz->title,
+                    'url' => route('quizzes.show', ['course' => $this->slug, 'quiz' => $section->quiz->id]),
+                ]);
+            }
+        }
+
+        return $items;
+    }
+
+    /** QCM actifs du cours (au moins une question). */
+    public function activeQuizIds(): array
+    {
+        return Quiz::whereIn('section_id', $this->sections()->select('id'))->has('questions')->pluck('id')->all();
+    }
+
+    /**
+     * Avancement d'un utilisateur : leçons terminées + QCM réussis.
+     *
+     * @return array{done: int, total: int, percent: int, lessonIds: array<int>, quizIds: array<int>}
+     */
+    public function progressStats(User $user): array
+    {
+        $lessonIds = $this->lessons()->pluck('lessons.id')->all();
+        $quizIds = $this->activeQuizIds();
+
+        $doneLessons = LessonProgress::where('user_id', $user->id)->whereNotNull('completed_at')
+            ->whereIn('lesson_id', $lessonIds)->pluck('lesson_id')->all();
+        $passedQuizzes = QuizAttempt::where('user_id', $user->id)->where('passed', true)
+            ->whereIn('quiz_id', $quizIds)->distinct()->pluck('quiz_id')->all();
+
+        $total = count($lessonIds) + count($quizIds);
+        $done = count($doneLessons) + count($passedQuizzes);
+
+        return [
+            'done' => $done,
+            'total' => $total,
+            'percent' => $total ? (int) round($done * 100 / $total) : 0,
+            'lessonIds' => $doneLessons,
+            'quizIds' => $passedQuizzes,
+        ];
+    }
+
+    /** Pourcentage d'avancement (leçons + QCM). */
     public function progressFor(User $user): int
     {
-        $total = $this->lessons()->count();
+        return $this->progressStats($user)['percent'];
+    }
 
-        return $total === 0 ? 0 : (int) round($this->completedCountFor($user) * 100 / $total);
+    /** Marque l'inscription comme terminée quand toutes les leçons et tous les QCM sont validés. */
+    public function refreshCompletion(User $user): bool
+    {
+        $stats = $this->progressStats($user);
+        $complete = $stats['total'] > 0 && $stats['done'] >= $stats['total'];
+
+        $enrollment = Enrollment::where('user_id', $user->id)->where('course_id', $this->id);
+        $complete
+            ? $enrollment->whereNull('completed_at')->update(['completed_at' => now()])
+            : $enrollment->update(['completed_at' => null]);
+
+        return $complete;
     }
 }
