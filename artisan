@@ -5,6 +5,9 @@ use Symfony\Component\Console\Input\ArgvInput;
 
 define('LARAVEL_START', microtime(true));
 
+// PHP 8.5 : masque les dépréciations de la config interne de Laravel 11 (voir public/index.php).
+error_reporting(E_ALL & ~E_DEPRECATED);
+
 // Register the Composer autoloader...
 require __DIR__.'/vendor/autoload.php';
 
