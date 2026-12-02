@@ -1,4 +1,4 @@
-<div>
+<div class="player-page">
     <header class="player-header">
         <div class="container">
             <a href="{{ $enrolled ? route('etudiant.dashboard') : route('courses.show', $course) }}" class="btn btn-icon" style="color:#D6E2F3" aria-label="Quitter le lecteur">

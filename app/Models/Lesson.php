@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Duration;
 use App\Support\VideoEmbed;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -38,10 +39,6 @@ class Lesson extends Model
 
     public function durationLabel(): ?string
     {
-        if (! $this->duration_seconds) {
-            return null;
-        }
-
-        return intdiv($this->duration_seconds, 60).' min';
+        return Duration::format($this->duration_seconds);
     }
 }

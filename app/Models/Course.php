@@ -127,13 +127,7 @@ class Course extends Model
 
     public function totalDurationLabel(): ?string
     {
-        $seconds = (int) $this->lessons()->sum('duration_seconds');
-        if ($seconds === 0) {
-            return null;
-        }
-        $m = intdiv($seconds, 60);
-
-        return $m >= 60 ? intdiv($m, 60).' h '.str_pad((string) ($m % 60), 2, '0', STR_PAD_LEFT) : $m.' min';
+        return \App\Support\Duration::format((int) $this->lessons()->sum('duration_seconds'));
     }
 
     /** Nombre de leçons terminées par un utilisateur dans ce cours. */
