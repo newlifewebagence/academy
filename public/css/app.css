@@ -337,19 +337,19 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .player-page { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; }
 .player-page > .player-header { flex: none; }
 .player-layout { display: grid; grid-template-columns: 1fr; background: var(--surface); flex: 1; }
-/* Ordinateur : la page occupe exactement l'écran ; le contenu et le sommaire défilent chacun de leur côté,
-   le sommaire couvre donc toute la hauteur sous l'en-tête, quelle que soit la longueur de la leçon. */
+/* Ordinateur : la page défile normalement (l'en-tête n'est pas fixe et disparaît au défilement) ;
+   le sommaire reste collé en haut et occupe toute la hauteur de l'écran, avec son propre défilement. */
 @media (min-width: 1000px) {
-    .player-page { height: 100vh; height: 100dvh; overflow: hidden; }
-    .player-layout { grid-template-columns: 1fr 360px; min-height: 0; }
-    .player-main { overflow-y: auto; }
+    .player-layout { grid-template-columns: 1fr 360px; }
 }
 .player-main { padding: 24px 16px 56px; min-width: 0; }
 @media (min-width: 760px) { .player-main { padding: 28px 36px 64px; } }
 .video { aspect-ratio: 16 / 9; width: 100%; background: #000; border-radius: 16px; overflow: hidden; }
 .video iframe { width: 100%; height: 100%; border: 0; }
 .player-side { background: var(--white); border-left: 1px solid var(--line); }
-@media (min-width: 1000px) { .player-side { height: 100%; min-height: 0; overflow-y: auto; } }
+@media (min-width: 1000px) {
+    .player-side { position: sticky; top: 0; align-self: start; height: 100vh; height: 100dvh; overflow-y: auto; }
+}
 .player-side h2 { font-size: 16px; padding: 18px 20px; margin: 0; border-bottom: 1px solid var(--line); }
 .toc-section { padding: 12px 20px 6px; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .toc a { display: flex; align-items: center; gap: 12px; padding: 10px 20px; color: var(--ink); font-size: 14px; border-left: 3px solid transparent; }
